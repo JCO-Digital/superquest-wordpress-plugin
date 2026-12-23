@@ -38,25 +38,13 @@ final class Loader {
 	public const LOADER_URL = self::CDN_ORIGIN . '/jquest/jquest-loader.js';
 
 	/**
-	 * Directory holding the build's manifest.json and the chunks it lists.
+	 * Directory holding the build's manifest.json.
 	 */
 	public const BUNDLE_BASE_URL = self::CDN_ORIGIN . '/jquest/' . self::SCRIPT_VERSION;
 
 	/**
-	 * Transient caching the bundle manifest.
-	 */
-	public const MANIFEST_TRANSIENT = 'superquest_manifest';
-
-	/**
-	 * How long a fetched manifest is reused. The CDN caches it for a minute, so
-	 * hints can lag a deploy by a few minutes; the loader reads the live
-	 * manifest itself, so a stale hint costs a wasted request and nothing else.
-	 */
-	private const MANIFEST_TTL = 5 * MINUTE_IN_SECONDS;
-
-	/**
-	 * Whether the bundle is worth fetching before the visitor does anything,
-	 * i.e. a quest is known to be on the page.
+	 * Whether to open the CDN connection and fetch the manifest early, i.e. a
+	 * quest is known to be on the page.
 	 *
 	 * @var bool
 	 */
@@ -74,9 +62,6 @@ final class Loader {
 		add_filter( 'wp_inline_script_attributes', array( self::class, 'inline_script_attributes' ) );
 		add_filter( 'wp_resource_hints', array( self::class, 'resource_hints' ), 10, 2 );
 		add_filter( 'wp_preload_resources', array( self::class, 'preload_resources' ) );
-		// After core's import map (priority 10), wherever core prints it.
-		add_action( 'wp_head', array( self::class, 'print_module_preloads' ), 11 );
-		add_action( 'wp_footer', array( self::class, 'print_module_preloads' ), 11 );
 	}
 
 	/**
@@ -132,16 +117,15 @@ final class Loader {
 			return;
 		}
 
-		// Only preload the bundle when a quest is known to be on the page. The
-		// always-load setting alone may never need it, and a megabyte of vendor
-		// code fetched for nothing would only slow the host page down.
+		// Only add the early hints when a quest is known to be on the page. With
+		// the always-load setting alone, the loader may have nothing to fetch.
 		self::enqueue( $has_embed || $has_popup );
 	}
 
 	/**
 	 * Enqueues the loader. Safe to call more than once.
 	 *
-	 * @param bool $preload Whether to also hint the bundle for early fetching.
+	 * @param bool $preload Whether to also hint the CDN connection and manifest.
 	 *
 	 * @return void
 	 */
@@ -232,6 +216,10 @@ final class Loader {
 	/**
 	 * Preloads the manifest the loader fetches first.
 	 *
+	 * The bundle itself is deliberately not preloaded: it is far larger, and a
+	 * preload fetches it at high priority, where it competes with the host
+	 * page's main image. When to fetch it is up to the loader.
+	 *
 	 * @param array<int, array<string, string>> $resources Preload resources.
 	 *
 	 * @return array<int, array<string, string>>
@@ -246,91 +234,5 @@ final class Loader {
 		}
 
 		return $resources;
-	}
-
-	/**
-	 * Hints the module chunks so the browser fetches the whole bundle in one
-	 * round trip instead of manifest, then entry, then vendors. Core has no
-	 * API for modulepreload, so the links are printed here.
-	 *
-	 * They must follow core's import map: Firefox ignores an import map that
-	 * comes after a module preload, which breaks every other script module on
-	 * the page. Core prints the map in the head for block themes and in the
-	 * footer for classic themes, so the links follow it there.
-	 *
-	 * @return void
-	 */
-	public static function print_module_preloads(): void {
-		if ( ! self::$preload || doing_action( 'wp_head' ) !== wp_is_block_theme() ) {
-			return;
-		}
-
-		foreach ( self::module_preload_urls() as $url ) {
-			printf( '<link rel="modulepreload" href="%s" crossorigin>' . "\n", esc_url( $url ) );
-		}
-	}
-
-	/**
-	 * The chunks worth preloading: the entry chunk plus what it imports
-	 * statically. A manifest may name them in `preload`; without one, every
-	 * vendor chunk except Sentry is assumed to be a static import, which
-	 * matches the current bundle. Chunks loaded on demand are skipped.
-	 *
-	 * @return string[] Absolute URLs, entry first.
-	 */
-	private static function module_preload_urls(): array {
-		$manifest = self::manifest();
-		$app      = $manifest['app'] ?? '';
-		if ( ! is_string( $app ) || '' === $app ) {
-			return array();
-		}
-
-		$files = $manifest['preload'] ?? null;
-		if ( ! is_array( $files ) ) {
-			$files = array_filter(
-				(array) ( $manifest['files'] ?? array() ),
-				static function ( $file ): bool {
-					return is_string( $file )
-						&& str_contains( $file, '-vendor-' )
-						&& ! str_contains( $file, '-vendor-sentry-' );
-				}
-			);
-		}
-
-		$urls = array( self::BUNDLE_BASE_URL . '/' . $app );
-		foreach ( $files as $file ) {
-			if ( is_string( $file ) && '' !== $file && $app !== $file ) {
-				$urls[] = self::BUNDLE_BASE_URL . '/' . $file;
-			}
-		}
-
-		return array_values( array_unique( $urls ) );
-	}
-
-	/**
-	 * Fetches and caches the bundle manifest. Failures are cached too, so an
-	 * unreachable CDN costs one attempt per TTL rather than one per page view.
-	 *
-	 * @return array<string, mixed> Decoded manifest, or an empty array.
-	 */
-	private static function manifest(): array {
-		$cached = get_transient( self::MANIFEST_TRANSIENT );
-		if ( is_array( $cached ) ) {
-			return $cached;
-		}
-
-		$manifest = array();
-		$response = wp_remote_get( self::BUNDLE_BASE_URL . '/manifest.json', array( 'timeout' => 2 ) );
-
-		if ( ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ) {
-			$decoded = json_decode( wp_remote_retrieve_body( $response ), true );
-			if ( is_array( $decoded ) ) {
-				$manifest = $decoded;
-			}
-		}
-
-		set_transient( self::MANIFEST_TRANSIENT, $manifest, self::MANIFEST_TTL );
-
-		return $manifest;
 	}
 }
