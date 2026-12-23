@@ -2,7 +2,7 @@
 Contributors: jcodigital
 Tags: game, product-finder, quiz, wheel-of-fortune, personality-test
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
 Stable tag: 1.1.2
 License: GPLv2 or later
@@ -23,7 +23,7 @@ A SuperQuest account is required. Quests are created and edited in the SuperQues
 * **Elementor widget** – the same quest picker in Elementor's panel, for sites built with it.
 * **Shortcode** – `[superquest id="your-quest-id"]` places a quest anywhere else: the classic editor, a widget, another page builder or a theme template.
 * **Popup quests** – show one or more quests above the footer on every page, with a list of pages to leave out.
-* **Fast loading** – the SuperQuest loader is only added to pages that need it, and the app bundle is hinted for early download so quests appear as soon as the page does.
+* **Fast loading** – the SuperQuest loader is only added to pages that need it, and loads asynchronously, so the rest of the page never waits for it.
 * **Usage overview** – see every page, post, template and synced pattern that holds a quest.
 * **Multilingual** – the language of popup quests follows Polylang automatically; other plugins can hook the `superquest_locale` filter.
 
@@ -68,11 +68,11 @@ Press **Refresh quests** in the block or on the General screen. If the list stay
 
 = My quest sits in a template part and does not render =
 
-It does: when a quest is rendered from a template, pattern, Query Loop or an Elementor Theme Builder template, the loader is added at the end of the page instead of in the head. Only the early-download hints are skipped.
+It does: when a quest is rendered from a template, pattern, Query Loop or an Elementor Theme Builder template, the loader is added at the end of the page instead of in the head. Only the hints that open the connection to SuperQuest early are skipped.
 
 = How do I use the shortcode? =
 
-Place `[superquest id="your-quest-id"]` on its own line. The quest ID is shown next to each quest on the **SuperQuest → General** screen. Two optional attributes: `class` adds your own class names, and `load` sets when the quest is fetched — `eager` for straight away, `hover` or `click` to wait for the visitor. Left out, the quest loads as it scrolls into view.
+Place `[superquest id="your-quest-id"]` on its own line. The quest ID is shown next to each quest on the **SuperQuest → General** screen. The optional `class` attribute adds your own class names.
 
 = How do I set the popup language with WPML or another multilingual plugin? =
 

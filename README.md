@@ -34,7 +34,7 @@ pnpm playground   # local WordPress Playground at http://127.0.0.1:8881 with Plu
 
 ### Loader contract
 
-The class `jquest-app`, the `data-org-id`, `data-game-id`, `data-version`, `data-locale` and `data-jq-load` attributes, the `window.__JQUEST_VERSION` global and the `files.jquest.fi` URLs are read by the external SuperQuest loader. They are not this plugin's to rename. `data-jq-load` takes `eager`, `hover` or `click`; the loader logs and ignores anything else.
+The class `jquest-app`, the `data-org-id`, `data-game-id`, `data-version`, `data-locale` and `data-jq-load` attributes, the `window.__JQUEST_VERSION` global and the `files.jquest.fi` URLs are read by the external SuperQuest loader. They are not this plugin's to rename. The loader ignores the value of `data-jq-load` (`eager`, `hover` or `click`), but keep the `eager` this plugin puts on popup quests: it is the only sign in the page's HTML that a quest is a popup.
 
 ### Hooks
 
