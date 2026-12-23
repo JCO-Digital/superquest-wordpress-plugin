@@ -4,7 +4,7 @@ Tags: game, product-finder, quiz, wheel-of-fortune, personality-test
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,12 @@ The plugin itself does not. The SuperQuest application loaded from files.jquest.
 4. Usage overview.
 
 == Changelog ==
+
+= 1.1.3 (2026-12-23) =
+
+* Fix: loader - stop preloading the quest bundle
+* Documentation: readme - mark as tested up to WordPress 7.2
+* Documentation: readme - drop viewport loading and the load options
 
 = 1.1.2 (2026-10-06) =
 
