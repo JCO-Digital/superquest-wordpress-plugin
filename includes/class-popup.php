@@ -78,9 +78,10 @@ final class Popup {
 	/**
 	 * Prints one quest element per active popup quest.
 	 *
-	 * `data-jq-load="eager"` opts these out of the loader's viewport gate:
-	 * they sit at the bottom of the document but render floating popups, so
-	 * they must load without the visitor scrolling down.
+	 * `data-jq-load="eager"` marks these as popups: they sit at the bottom of
+	 * the document but render floating, so they must never wait for the visitor
+	 * to scroll down. The current loader ignores the value, but nothing else in
+	 * the page's HTML tells a popup quest from an inline one, so keep it.
 	 *
 	 * @return void
 	 */

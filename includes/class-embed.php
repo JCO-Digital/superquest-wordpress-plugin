@@ -31,9 +31,10 @@ final class Embed {
 	public const CLASS_NAME = 'jquest-app';
 
 	/**
-	 * The load triggers the loader understands. It logs and ignores any other
-	 * value, so an unrecognised one is left off the element altogether rather
-	 * than written and discarded.
+	 * The values `data-jq-load` may carry. They used to set when the loader
+	 * fetched the bundle; the current loader ignores them. They are still
+	 * written so existing shortcodes keep their markup and popups stay marked.
+	 * Any other value is left off the element.
 	 */
 	public const LOAD_TRIGGERS = array( 'eager', 'hover', 'click' );
 
@@ -54,7 +55,7 @@ final class Embed {
 	 *     Optional arguments.
 	 *
 	 *     @type string $class  Extra class names, appended after the loader's own.
-	 *     @type string $load   One of `eager`, `hover` or `click`. Anything else is left off.
+	 *     @type string $load   One of LOAD_TRIGGERS. Anything else is left off.
 	 *     @type string $locale Value for `data-locale`. Omitted unless the key is given.
 	 * }
 	 *
